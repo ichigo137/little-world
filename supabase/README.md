@@ -16,18 +16,18 @@ Upload these objects to the existing `gggg` bucket:
 manifest.json
 photos/
   garden/
-    garden_01.webp
-    garden_02.webp
-    garden_03.webp
-    garden_04.webp
-    garden_05.webp
-    garden_06.webp
+    garden_01.jpg
+    garden_02.jpg
+    garden_03.jpg
+    garden_04.jpg
+    garden_05.jpg
+    garden_06.jpg
   treehouse/
-    treehouse_01.webp
-    treehouse_02.webp
-    treehouse_03.webp
-    treehouse_04.webp
-    treehouse_05.webp
+    treehouse_01.jpg
+    treehouse_02.jpg
+    treehouse_03.jpg
+    treehouse_04.jpg
+    treehouse_05.jpg
 ```
 
 Use JPEG, PNG or WebP. Keep each image below 10 MB; around 150–400 KB is a good target for quick loading.
