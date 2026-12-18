@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../content.dart';
@@ -121,20 +122,32 @@ class MediaCatalog extends ChangeNotifier {
         throw FormatException('Unsupported photo manifest version: $version');
       }
 
-      final results = await Future.wait([
-        _mergeMemories(
-          decoded['garden'],
-          AppContent.gardenMemories,
-          collection: 'garden',
+      final gardenRaw = decoded['garden'];
+      final treehouseRaw = decoded['treehouse'];
+
+      // Sign every photo path in one request instead of one request per photo.
+      final paths = <String>{
+        ..._validPaths(gardenRaw, AppContent.gardenMemories.length, 'garden'),
+        ..._validPaths(
+          treehouseRaw,
+          AppContent.treehouseMemories.length,
+          'treehouse',
         ),
-        _mergeMemories(
-          decoded['treehouse'],
-          AppContent.treehouseMemories,
-          collection: 'treehouse',
-        ),
-      ]);
-      gardenMemories = results[0];
-      treehouseMemories = results[1];
+      }.toList();
+      final signedUrls = await _signPaths(paths);
+
+      gardenMemories = _buildMemories(
+        gardenRaw,
+        AppContent.gardenMemories,
+        'garden',
+        signedUrls,
+      );
+      treehouseMemories = _buildMemories(
+        treehouseRaw,
+        AppContent.treehouseMemories,
+        'treehouse',
+        signedUrls,
+      );
 
       // The playlist always comes from assets bundled in the APK.
       connected = true;
@@ -142,6 +155,7 @@ class MediaCatalog extends ChangeNotifier {
       checkingSession = false;
       _manifestLoadedAt = DateTime.now();
       notifyListeners();
+      _precachePhotos(signedUrls.values);
       return true;
     } catch (error) {
       loading = false;
@@ -155,45 +169,81 @@ class MediaCatalog extends ChangeNotifier {
     }
   }
 
-  Future<List<MemoryItem>> _mergeMemories(
-    dynamic rawItems,
-    List<MemoryItem> fallback, {
-    required String collection,
-  }) async {
-    if (rawItems is! List) return fallback;
+  List<String> _validPaths(dynamic rawItems, int count, String collection) {
+    if (rawItems is! List) return const [];
 
-    return Future.wait(
-      List.generate(fallback.length, (index) async {
-        final raw = index < rawItems.length ? rawItems[index] : null;
-        if (raw is! Map) return fallback[index];
+    final paths = <String>[];
+    for (var index = 0; index < count && index < rawItems.length; index++) {
+      final raw = rawItems[index];
+      if (raw is! Map) continue;
+      final rawPath = raw['path'];
+      if (rawPath is! String) continue;
+      final path = rawPath.trim();
+      if (_isSafePhotoPath(path, collection)) paths.add(path);
+    }
+    return paths;
+  }
 
-        final rawMessage = raw['message'];
-        final message = rawMessage is String && rawMessage.trim().isNotEmpty
-            ? rawMessage.trim()
-            : fallback[index].message;
-        final rawPath = raw['path'];
-        final path = rawPath is String ? rawPath.trim() : null;
+  Future<Map<String, String>> _signPaths(List<String> paths) async {
+    if (paths.isEmpty) return const {};
 
-        String? signedUrl;
-        if (path != null && _isSafePhotoPath(path, collection)) {
-          // A single missing/corrupt photo must not prevent the other
-          // memories (or the entire app) from loading.
-          try {
-            signedUrl = await client!.storage
-                .from(bucketName)
-                .createSignedUrl(path, signedUrlLifetimeSeconds);
-          } catch (_) {
-            signedUrl = null;
-          }
+    try {
+      final results = await client!.storage
+          .from(bucketName)
+          .createSignedUrlsResult(paths, signedUrlLifetimeSeconds);
+      final urls = <String, String>{};
+      for (final result in results) {
+        if (result is SignedUrlSuccess) {
+          urls[result.path] = result.signedUrl;
         }
+      }
+      return urls;
+    } catch (_) {
+      // A missing or corrupt photo must not block the other memories.
+      return const {};
+    }
+  }
 
-        return MemoryItem(
-          message: message,
-          photoAsset: fallback[index].photoAsset,
-          photoUrl: signedUrl,
-        );
-      }),
-    );
+  List<MemoryItem> _buildMemories(
+    dynamic rawItems,
+    List<MemoryItem> fallback,
+    String collection,
+    Map<String, String> signedUrls,
+  ) {
+    return List.generate(fallback.length, (index) {
+      final raw =
+          rawItems is List && index < rawItems.length ? rawItems[index] : null;
+      if (raw is! Map) return fallback[index];
+
+      final rawMessage = raw['message'];
+      final message = rawMessage is String && rawMessage.trim().isNotEmpty
+          ? rawMessage.trim()
+          : fallback[index].message;
+      final rawPath = raw['path'];
+      final path = rawPath is String ? rawPath.trim() : null;
+      final signedUrl = path != null && _isSafePhotoPath(path, collection)
+          ? signedUrls[path]
+          : null;
+
+      return MemoryItem(
+        message: message,
+        photoAsset: fallback[index].photoAsset,
+        photoUrl: signedUrl,
+      );
+    });
+  }
+
+  /// Starts downloading the photos in the background so they open fast.
+  void _precachePhotos(Iterable<String> urls) {
+    for (final url in urls) {
+      final stream = NetworkImage(url).resolve(ImageConfiguration.empty);
+      late final ImageStreamListener listener;
+      listener = ImageStreamListener(
+        (_, __) => stream.removeListener(listener),
+        onError: (_, __) => stream.removeListener(listener),
+      );
+      stream.addListener(listener);
+    }
   }
 
   bool _isSafePhotoPath(String path, String collection) {

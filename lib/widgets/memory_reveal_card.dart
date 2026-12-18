@@ -64,27 +64,7 @@ class _MemoryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (memory.photoUrl != null || memory.photoAsset != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: memory.photoUrl != null
-                        ? Image.network(
-                            memory.photoUrl!,
-                            headers: memory.photoHeaders,
-                            height: 180,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) =>
-                                _placeholderPhoto(accent),
-                          )
-                        : Image.asset(
-                            memory.photoAsset!,
-                            height: 180,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) =>
-                                _placeholderPhoto(accent),
-                          ),
-                  )
+                  _buildPhoto(context)
                 else
                   _placeholderPhoto(accent),
                 const SizedBox(height: 14),
@@ -108,6 +88,79 @@ class _MemoryCard extends StatelessWidget {
     );
   }
 
+  Widget _buildPhoto(BuildContext context) {
+    return GestureDetector(
+      onTap: () => _openFullScreen(context),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: memory.photoUrl != null
+                ? Image.network(
+                    memory.photoUrl!,
+                    headers: memory.photoHeaders,
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return SizedBox(
+                        height: 180,
+                        width: double.infinity,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: accent,
+                          ),
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stack) =>
+                        _placeholderPhoto(accent),
+                  )
+                : Image.asset(
+                    memory.photoAsset!,
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stack) =>
+                        _placeholderPhoto(accent),
+                  ),
+          ),
+          Positioned(
+            right: 8,
+            bottom: 8,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.45),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.zoom_out_map_rounded,
+                color: Colors.white,
+                size: 16,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openFullScreen(BuildContext context) {
+    return showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: 'photo',
+      barrierColor: Colors.black,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (context, _, __) => _FullScreenPhoto(memory: memory),
+      transitionBuilder: (context, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+  }
+
   Widget _placeholderPhoto(Color accent) {
     return Container(
       height: 140,
@@ -117,6 +170,80 @@ class _MemoryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(Icons.favorite_rounded, color: accent, size: 42),
+    );
+  }
+}
+
+/// Shows the whole photo. Pinch to zoom in to the native size.
+class _FullScreenPhoto extends StatelessWidget {
+  final MemoryItem memory;
+  const _FullScreenPhoto({required this.memory});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 5,
+              child: Center(
+                child: memory.photoUrl != null
+                    ? Image.network(
+                        memory.photoUrl!,
+                        headers: memory.photoHeaders,
+                        fit: BoxFit.contain,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              color: AppTheme.blush,
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stack) => const Center(
+                          child: Icon(
+                            Icons.broken_image_rounded,
+                            color: AppTheme.textSoft,
+                            size: 48,
+                          ),
+                        ),
+                      )
+                    : Image.asset(
+                        memory.photoAsset!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stack) => const Center(
+                          child: Icon(
+                            Icons.broken_image_rounded,
+                            color: AppTheme.textSoft,
+                            size: 48,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
