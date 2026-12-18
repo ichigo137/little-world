@@ -38,9 +38,9 @@ class PlaylistTrack {
 
 /// ============================================================
 ///   EDIT ME — this is the ONLY file you need to touch to make
-///   the app yours. Change the text, drop photos into
-///   assets/photos/, then point photoAsset at the filename.
-///   e.g. photoAsset: 'assets/photos/us_at_the_beach.jpg'
+///   the app yours. Change the text here. Photos are not bundled
+///   in the app: Garden and Treehouse photos come from Supabase
+///   Storage (see supabase/README.md).
 /// ============================================================
 class AppContent {
   // Shown on the very first screen and on the finale card.

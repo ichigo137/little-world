@@ -109,23 +109,22 @@ Happy birthday to her. Good luck. 🎂
 
 ## 5. Supabase photo storage
 
-The app uses the private `her-little-world-photos` bucket for Garden and Treehouse memories. Music remains bundled locally.
+The app loads the Garden and Treehouse photos from the `gggg` bucket in the Supabase project `jpcwodibcjjfdfaqfrbo`. No photos are bundled in the APK. Music remains bundled locally.
 
 - `supabase/README.md` — bucket layout, manifest format, access policy and setup.
 - `supabase/manifest.example.json` — starter manifest for the 6 Garden and 5 Treehouse photos.
 - `supabase/local.config.example.json` — local-only project URL and publishable-key template.
 - `lib/services/media_catalog.dart` — sign-in, manifest loading and short-lived signed photo URLs.
 
-Follow `supabase/README.md` and use the Supabase project that owns the intended bucket. Copy `supabase/local.config.example.json` to `supabase/local.config.json`, fill in the Project URL and publishable key, then run:
+Follow `supabase/README.md` and upload the photos and `manifest.json` to the `gggg` bucket.
+
+The project URL and publishable key are the default values in `lib/services/media_catalog.dart`, so a normal run or build uses Supabase:
 
 ```powershell
-flutter run --dart-define-from-file=supabase/local.config.json
+flutter run
+flutter build apk --release
 ```
 
-Build the release APK with:
+You can still override them with `--dart-define-from-file=supabase/local.config.json` or `--dart-define`.
 
-```powershell
-flutter build apk --release --dart-define-from-file=supabase/local.config.json
-```
-
-The local config file is Git-ignored. Never put a Supabase secret or service-role key in the Flutter app. Keep the bucket private, disable public sign-ups, and grant the recipient's authenticated account read access only. The app falls back to local captions/placeholders if cloud photos are unavailable; the playlist always works offline.
+Never put a Supabase secret or service-role key in the Flutter app. Keep the bucket private with the read policy in `supabase/storage_setup.sql`, or keep it public, disable public sign-ups, and grant the recipient's authenticated account read access only. The app falls back to local captions/placeholders if cloud photos are unavailable; the playlist always works offline.

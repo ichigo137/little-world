@@ -25,6 +25,9 @@ migrate_working_dir/
 
 # Flutter/Dart/Pub related
 /supabase/local.config.json
+
+# Local tool files
+.freebuff/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/

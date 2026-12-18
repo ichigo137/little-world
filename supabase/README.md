@@ -2,15 +2,15 @@
 
 The app keeps music bundled locally. Supabase Storage is used only for the 11 photo memories and `manifest.json`.
 
-## 1. Choose the correct Supabase project
+## 1. Choose the correct Supabase project and bucket
 
-Use the Supabase project that owns the `her-little-world-photos` bucket. Do not create a second project or bucket just because the app cannot connect.
+Use the existing `little-world` Supabase project and its existing bucket named `gggg`. Do not create another bucket. The Flutter app is configured to read from `gggg`.
 
-The bucket must remain **Private**. The app signs in as the one account created for the recipient and requests short-lived signed image URLs.
+The current `gggg` bucket is **Public**. The app signs in as the recipient and requests short-lived signed image URLs, but a public bucket's objects can also be fetched by anyone who obtains their public URLs. If these photos should be private, change the bucket to Private and apply the authenticated SELECT policy in `storage_setup.sql` (review it first; it targets `gggg`).
 
 ## 2. Required bucket layout
 
-Upload these objects to the private bucket named `her-little-world-photos`:
+Upload these objects to the existing `gggg` bucket:
 
 ```text
 manifest.json
@@ -42,32 +42,30 @@ Do not rename the expected object paths unless you also update the manifest.
 
 ## 4. Storage access policy
 
-The bucket must be private. Authenticated users need a SELECT policy on `storage.objects` scoped to this bucket. The app does not upload, update or delete objects.
+If the bucket is private, authenticated users need a SELECT policy on `storage.objects` scoped to `gggg`. The app does not upload, update or delete objects. The bucket is currently public; the login screen gates the app UI but does not make public Storage objects private.
 
-The SQL in `storage_setup.sql` creates/configures the private bucket and the read policy. Run it only in the intended project and only if the bucket/policy still needs setup. It is safe to review first; do not run it against an unrelated project.
+The SQL in `storage_setup.sql` is optional hardening for the existing `gggg` bucket: it makes the bucket private and adds the authenticated read policy. Review it before running. Do not run it if you intend to keep the bucket public.
 
 Disable public sign-ups in Supabase Auth and create the recipient's email/password user manually in Authentication > Users. Do not put a service-role key or secret key in the Flutter app.
 
-## 5. Local Flutter configuration
+## 5. Flutter configuration
 
-Copy `local.config.example.json` to `local.config.json` and replace the two values with the intended project's Project URL and **publishable** key from Project Settings > API Keys.
-
-`local.config.json` is ignored by Git. Never commit it if it contains project-specific credentials.
-
-Run:
+The project URL and **publishable** key are the default values in `lib/services/media_catalog.dart`. A normal run or build uses Supabase without extra flags:
 
 ```powershell
 flutter pub get
-flutter run --dart-define-from-file=supabase/local.config.json
+flutter run
 ```
 
 Build:
 
 ```powershell
-flutter build apk --release --dart-define-from-file=supabase/local.config.json
+flutter build apk --release
 ```
 
-The app can still run without this file/configuration, using its local fallback content. To load private cloud photos, the URL, publishable key, authenticated user, bucket, policy, manifest and all referenced image objects must exist.
+To point at a different project, change the defaults in `media_catalog.dart` or pass `--dart-define-from-file=supabase/local.config.json` with your own values (copy `local.config.example.json` to `local.config.json`). That file is ignored by Git. Never put a secret or service-role key in the app.
+
+To show photos, the authenticated user, bucket policy, `manifest.json` and all referenced image objects must exist in the bucket. If cloud photos are unavailable, the app falls back to local captions and placeholders.
 
 ## 6. Refresh and offline behavior
 

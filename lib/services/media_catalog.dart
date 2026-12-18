@@ -8,15 +8,17 @@ import '../content.dart';
 /// Loads photo memories from a private Supabase Storage bucket.
 /// Music stays bundled in the APK and is never read from Supabase.
 class MediaCatalog extends ChangeNotifier {
+  // Client-side project settings. The publishable key is safe in the app;
+  // access to photos is controlled by the bucket policy.
   static const String projectUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: '',
+    defaultValue: 'https://jpcwodibcjjfdfaqfrbo.supabase.co',
   );
   static const String publishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: '',
+    defaultValue: 'sb_publishable__RJTAkkkW0VfNg1Pse2_kw_o0oVfGim',
   );
-  static const String bucketName = 'her-little-world-photos';
+  static const String bucketName = 'gggg';
   static const int signedUrlLifetimeSeconds = 86400;
   static const Duration refreshThreshold = Duration(hours: 23);
   static const Duration signedUrlRefreshThreshold = refreshThreshold;
@@ -106,8 +108,9 @@ class MediaCatalog extends ChangeNotifier {
     }
 
     try {
-      final bytes =
-          await client!.storage.from(bucketName).download('manifest.json');
+      final bytes = await client!.storage
+          .from(bucketName)
+          .download('manifest.json');
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! Map<String, dynamic>) {
         throw const FormatException('The photo manifest is not a JSON object.');

@@ -1,11 +1,12 @@
--- Run this in the Supabase SQL Editor for Her Little World.
--- Private bucket: authenticated users may read photos and manifest.
+-- Optional hardening for the existing `gggg` bucket.
+-- Review before running: this makes `gggg` PRIVATE and grants authenticated SELECT only.
+-- Do not run if you intend to keep the bucket public.
 -- Uploads are performed by the project owner in the Supabase Dashboard.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'her-little-world-photos',
-  'her-little-world-photos',
+  'gggg',
+  'gggg',
   false,
   10485760,
   array['image/jpeg', 'image/png', 'image/webp']
@@ -22,4 +23,4 @@ create policy "Authenticated users can read Her Little World photos"
 on storage.objects
 for select
 to authenticated
-using (bucket_id = 'her-little-world-photos');
+using (bucket_id = 'gggg');

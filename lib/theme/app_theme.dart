@@ -44,7 +44,12 @@ class AppTheme {
         brightness: Brightness.dark,
         surface: night,
       ),
-      textTheme: GoogleFonts.comfortaaTextTheme(),
+      // Apply Comfortaa to Flutter's own Material TextTheme. The
+      // google_fonts helper currently returns material_ui.TextTheme,
+      // which is a different type from Flutter's material.TextTheme.
+      textTheme: ThemeData.dark().textTheme.apply(
+            fontFamily: GoogleFonts.comfortaa().fontFamily,
+          ),
       fontFamily: GoogleFonts.comfortaa().fontFamily,
     );
   }

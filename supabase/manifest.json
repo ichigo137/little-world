@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "garden": [
+    { "message": "", "path": "photos/garden/garden_01.webp" },
+    { "message": "", "path": "photos/garden/garden_02.webp" },
+    { "message": "", "path": "photos/garden/garden_03.webp" },
+    { "message": "", "path": "photos/garden/garden_04.webp" },
+    { "message": "", "path": "photos/garden/garden_05.webp" },
+    { "message": "", "path": "photos/garden/garden_06.webp" }
+  ],
+  "treehouse": [
+    { "message": "", "path": "photos/treehouse/treehouse_01.webp" },
+    { "message": "", "path": "photos/treehouse/treehouse_02.webp" },
+    { "message": "", "path": "photos/treehouse/treehouse_03.webp" },
+    { "message": "", "path": "photos/treehouse/treehouse_04.webp" },
+    { "message": "", "path": "photos/treehouse/treehouse_05.webp" }
+  ]
+}
