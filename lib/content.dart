@@ -3,11 +3,13 @@ class MemoryItem {
   final String message;
   final String? photoAsset;
   final String? photoUrl;
+  final String? photoCacheKey;
   final Map<String, String> photoHeaders;
   const MemoryItem({
     required this.message,
     this.photoAsset,
     this.photoUrl,
+    this.photoCacheKey,
     this.photoHeaders = const {},
   });
 }
@@ -55,23 +57,23 @@ class AppContent {
   static const List<MemoryItem> gardenMemories = [
     MemoryItem(
         message:
-            'The first time we talked, I knew this year would be different.',
+            'CHOKH BONDHO HEHEHEHEHEHEHEHE 🫠🫠🫠🫠🫠🫠',
         photoAsset: null),
     MemoryItem(
         message:
-            'That random Tuesday we laughed for two hours straight over nothing.',
+            'DEKHCHE DEKHO 👀',
         photoAsset: null),
     MemoryItem(
-        message: 'The way you say my name right before you roast me.',
+        message: 'MODEL RA SOB FAIL 👀👀',
         photoAsset: null),
     MemoryItem(
-        message: 'Every playlist you\'ve ever sent me — still on repeat.',
+        message: 'DANT E POKA 😶‍🌫️😶‍🌫️😶‍🌫️😶‍🌫️',
         photoAsset: null),
     MemoryItem(
-        message: 'The dumb inside joke only the two of us will ever get.',
+        message: 'ICE CREAM TA SESH HOWAR POR "TOR JONNO AMAR GOLA BYATHA HYECHE"',
         photoAsset: null),
     MemoryItem(
-        message: 'You, in general. That\'s the memory.', photoAsset: null),
+        message: 'FOOD EATING FOOD👀👀👀👀👀👀👀', photoAsset: null),
   ];
 
   // ---------------- THE TREEHOUSE ----------------
@@ -79,23 +81,23 @@ class AppContent {
   // Replace photoAsset: null with the path once you've added images.
   static const List<MemoryItem> treehouseMemories = [
     MemoryItem(
-      message: 'One of those little moments I want to keep.',
+      message: 'WE DO LOKE CUTE "TOGETHER" 👀👀👀👀',
       photoAsset: null,
     ),
     MemoryItem(
-      message: 'Somewhere between ordinary and unforgettable.',
+      message: 'MONE HOCHCHE "GHUSI MERE NAAK FATIYE DEBO" BOLCHIS 😅😅😅',
       photoAsset: null,
     ),
     MemoryItem(
-      message: 'A small piece of our story.',
+      message: 'UFF KI LAGCHE 🔥🔥🔥🔥🔥🔥🔥🔥🔥',
       photoAsset: null,
     ),
     MemoryItem(
-      message: 'A moment that still makes me smile.',
+      message: 'HMMMM I AM LOOKING CUTE BUT WITHOUT YOU IN THE PIC IT WOULD NOT HAVE BEEN POSSIBLE',
       photoAsset: null,
     ),
     MemoryItem(
-      message: 'One for the memory box.',
+      message: 'UFF KI LAGCHE PART 2 🔥🔥🔥🔥🔥🔥🔥🔥🔥',
       photoAsset: null,
     ),
   ];

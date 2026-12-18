@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../content.dart';
+import 'photo_cache.dart';
 
 /// Loads photo memories from a private Supabase Storage bucket.
 /// Music stays bundled in the APK and is never read from Supabase.
@@ -155,7 +155,13 @@ class MediaCatalog extends ChangeNotifier {
       checkingSession = false;
       _manifestLoadedAt = DateTime.now();
       notifyListeners();
-      _precachePhotos(signedUrls.values);
+      final photosToPrefetch = <String, String>{};
+      for (final memory in [...gardenMemories, ...treehouseMemories]) {
+        final key = memory.photoCacheKey;
+        final url = memory.photoUrl;
+        if (key != null && url != null) photosToPrefetch[key] = url;
+      }
+      PhotoCache.instance.prefetch(photosToPrefetch);
       return true;
     } catch (error) {
       loading = false;
@@ -229,22 +235,11 @@ class MediaCatalog extends ChangeNotifier {
         message: message,
         photoAsset: fallback[index].photoAsset,
         photoUrl: signedUrl,
+        photoCacheKey: path,
       );
     });
   }
 
-  /// Starts downloading the photos in the background so they open fast.
-  void _precachePhotos(Iterable<String> urls) {
-    for (final url in urls) {
-      final stream = NetworkImage(url).resolve(ImageConfiguration.empty);
-      late final ImageStreamListener listener;
-      listener = ImageStreamListener(
-        (_, __) => stream.removeListener(listener),
-        onError: (_, __) => stream.removeListener(listener),
-      );
-      stream.addListener(listener);
-    }
-  }
 
   bool _isSafePhotoPath(String path, String collection) {
     if (path.startsWith('/') ||

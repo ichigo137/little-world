@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../content.dart';
+import '../services/photo_cache.dart';
 import '../theme/app_theme.dart';
 
 /// Shows a memory in a polaroid-style card that drops in with a
@@ -34,10 +37,57 @@ Future<void> showMemoryReveal(
   );
 }
 
-class _MemoryCard extends StatelessWidget {
+class _MemoryCard extends StatefulWidget {
   final MemoryItem memory;
   final Color accent;
   const _MemoryCard({required this.memory, required this.accent});
+
+  @override
+  State<_MemoryCard> createState() => _MemoryCardState();
+}
+
+class _MemoryCardState extends State<_MemoryCard> {
+  Uint8List? _bytes;
+  bool _loading = false;
+
+  MemoryItem get memory => widget.memory;
+  Color get accent => widget.accent;
+
+  @override
+  void initState() {
+    super.initState();
+    _loading = memory.photoUrl != null;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final url = memory.photoUrl;
+    if (url == null) return;
+    final key = memory.photoCacheKey ?? url;
+    try {
+      final bytes = await PhotoCache.instance.load(
+        key,
+        url,
+        headers: memory.photoHeaders,
+      );
+      if (!mounted) return;
+      setState(() {
+        _bytes = bytes;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+      });
+    }
+  }
+
+  void _retry() {
+    if (_loading) return;
+    setState(() => _loading = true);
+    _load();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,43 +139,67 @@ class _MemoryCard extends StatelessWidget {
   }
 
   Widget _buildPhoto(BuildContext context) {
+    if (_bytes != null) {
+      return _tappablePhoto(
+        onTap: () => _openFullScreen(context, bytes: _bytes),
+        child: Image.memory(
+          _bytes!,
+          height: 180,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          cacheWidth: 800,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stack) => _placeholderPhoto(accent),
+        ),
+      );
+    }
+
+    if (_loading) {
+      return SizedBox(
+        height: 180,
+        width: double.infinity,
+        child: Center(
+          child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+        ),
+      );
+    }
+
+    if (memory.photoAsset != null) {
+      return _tappablePhoto(
+        onTap: () => _openFullScreen(context, asset: memory.photoAsset),
+        child: Image.asset(
+          memory.photoAsset!,
+          height: 180,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          cacheWidth: 800,
+          errorBuilder: (context, error, stack) => _placeholderPhoto(accent),
+        ),
+      );
+    }
+
+    if (memory.photoUrl != null) {
+      // The photo failed to load. Tap the placeholder to try again.
+      return GestureDetector(
+        onTap: _retry,
+        child: _placeholderPhoto(accent),
+      );
+    }
+
+    return _placeholderPhoto(accent);
+  }
+
+  Widget _tappablePhoto({
+    required VoidCallback onTap,
+    required Widget child,
+  }) {
     return GestureDetector(
-      onTap: () => _openFullScreen(context),
+      onTap: onTap,
       child: Stack(
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: memory.photoUrl != null
-                ? Image.network(
-                    memory.photoUrl!,
-                    headers: memory.photoHeaders,
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
-                      return SizedBox(
-                        height: 180,
-                        width: double.infinity,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: accent,
-                          ),
-                        ),
-                      );
-                    },
-                    errorBuilder: (context, error, stack) =>
-                        _placeholderPhoto(accent),
-                  )
-                : Image.asset(
-                    memory.photoAsset!,
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stack) =>
-                        _placeholderPhoto(accent),
-                  ),
+            child: child,
           ),
           Positioned(
             right: 8,
@@ -148,14 +222,19 @@ class _MemoryCard extends StatelessWidget {
     );
   }
 
-  Future<void> _openFullScreen(BuildContext context) {
+  Future<void> _openFullScreen(
+    BuildContext context, {
+    Uint8List? bytes,
+    String? asset,
+  }) {
     return showGeneralDialog(
       context: context,
       barrierDismissible: false,
       barrierLabel: 'photo',
       barrierColor: Colors.black,
       transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (context, _, __) => _FullScreenPhoto(memory: memory),
+      pageBuilder: (context, _, __) =>
+          _FullScreenPhoto(bytes: bytes, asset: asset),
       transitionBuilder: (context, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
     );
@@ -176,11 +255,48 @@ class _MemoryCard extends StatelessWidget {
 
 /// Shows the whole photo. Pinch to zoom in to the native size.
 class _FullScreenPhoto extends StatelessWidget {
-  final MemoryItem memory;
-  const _FullScreenPhoto({required this.memory});
+  final Uint8List? bytes;
+  final String? asset;
+  const _FullScreenPhoto({this.bytes, this.asset});
 
   @override
   Widget build(BuildContext context) {
+    Widget image;
+    if (bytes != null) {
+      image = Image.memory(
+        bytes!,
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stack) => const Center(
+          child: Icon(
+            Icons.broken_image_rounded,
+            color: AppTheme.textSoft,
+            size: 48,
+          ),
+        ),
+      );
+    } else if (asset != null) {
+      image = Image.asset(
+        asset!,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => const Center(
+          child: Icon(
+            Icons.broken_image_rounded,
+            color: AppTheme.textSoft,
+            size: 48,
+          ),
+        ),
+      );
+    } else {
+      image = const Center(
+        child: Icon(
+          Icons.broken_image_rounded,
+          color: AppTheme.textSoft,
+          size: 48,
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -189,40 +305,7 @@ class _FullScreenPhoto extends StatelessWidget {
             child: InteractiveViewer(
               minScale: 1,
               maxScale: 5,
-              child: Center(
-                child: memory.photoUrl != null
-                    ? Image.network(
-                        memory.photoUrl!,
-                        headers: memory.photoHeaders,
-                        fit: BoxFit.contain,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return const Center(
-                            child: CircularProgressIndicator(
-                              color: AppTheme.blush,
-                            ),
-                          );
-                        },
-                        errorBuilder: (context, error, stack) => const Center(
-                          child: Icon(
-                            Icons.broken_image_rounded,
-                            color: AppTheme.textSoft,
-                            size: 48,
-                          ),
-                        ),
-                      )
-                    : Image.asset(
-                        memory.photoAsset!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stack) => const Center(
-                          child: Icon(
-                            Icons.broken_image_rounded,
-                            color: AppTheme.textSoft,
-                            size: 48,
-                          ),
-                        ),
-                      ),
-              ),
+              child: Center(child: image),
             ),
           ),
           SafeArea(
