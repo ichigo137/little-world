@@ -6,8 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../content.dart';
 import 'photo_cache.dart';
 
-/// Loads photo memories from a private Supabase Storage bucket.
-/// Music stays bundled in the APK and is never read from Supabase.
+/// Loads photo memories and the song playlist from a Supabase
+/// Storage bucket. No photos or songs are bundled in the APK.
 class MediaCatalog extends ChangeNotifier {
   // Client-side project settings. The publishable key is safe in the app;
   // access to photos is controlled by the bucket policy.
@@ -48,6 +48,7 @@ class MediaCatalog extends ChangeNotifier {
 
   List<MemoryItem> gardenMemories = AppContent.gardenMemories;
   List<MemoryItem> treehouseMemories = AppContent.treehouseMemories;
+  List<PlaylistTrack> playlist = AppContent.finalePlaylist;
 
   Future<void> _restoreSession() async {
     await loadPhotoManifest();
@@ -124,8 +125,9 @@ class MediaCatalog extends ChangeNotifier {
 
       final gardenRaw = decoded['garden'];
       final treehouseRaw = decoded['treehouse'];
+      final playlistRaw = decoded['playlist'];
 
-      // Sign every photo path in one request instead of one request per photo.
+      // Sign every photo and song path in one request.
       final paths = <String>{
         ..._validPaths(gardenRaw, AppContent.gardenMemories.length, 'garden'),
         ..._validPaths(
@@ -133,6 +135,7 @@ class MediaCatalog extends ChangeNotifier {
           AppContent.treehouseMemories.length,
           'treehouse',
         ),
+        ..._playlistPaths(playlistRaw),
       }.toList();
       final signedUrls = await _signPaths(paths);
 
@@ -148,8 +151,8 @@ class MediaCatalog extends ChangeNotifier {
         'treehouse',
         signedUrls,
       );
+      playlist = _buildPlaylist(playlistRaw, signedUrls);
 
-      // The playlist always comes from assets bundled in the APK.
       connected = true;
       loading = false;
       checkingSession = false;
@@ -262,6 +265,105 @@ class MediaCatalog extends ChangeNotifier {
     return const {'jpg', 'jpeg', 'png', 'webp'}.contains(extension);
   }
 
+  /// Song and cover files live directly inside the `songs/` folder.
+  bool _isSafeSongPath(String path) => _isSafeSongsFile(
+        path,
+        const {'mp3', 'wav', 'm4a', 'aac', 'ogg'},
+      );
+
+  bool _isSafeCoverPath(String path) => _isSafeSongsFile(
+        path,
+        const {'jpg', 'jpeg', 'png', 'webp'},
+      );
+
+  bool _isSafeSongsFile(String path, Set<String> extensions) {
+    if (path.startsWith('/') ||
+        path.contains('..') ||
+        path.contains('\\') ||
+        path.contains('?') ||
+        path.contains('#')) {
+      return false;
+    }
+
+    final segments = path.split('/');
+    if (segments.length != 2 || segments[0] != 'songs' || segments[1].isEmpty) {
+      return false;
+    }
+
+    final extension = segments[1].split('.').last.toLowerCase();
+    return extensions.contains(extension);
+  }
+
+  List<String> _playlistPaths(dynamic rawItems) {
+    if (rawItems is! List) return const [];
+
+    final paths = <String>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      final rawPath = raw['path'];
+      if (rawPath is String) {
+        final path = rawPath.trim();
+        if (_isSafeSongPath(path)) paths.add(path);
+      }
+      final rawCover = raw['cover'];
+      if (rawCover is String) {
+        final cover = rawCover.trim();
+        if (cover.isNotEmpty && _isSafeCoverPath(cover)) paths.add(cover);
+      }
+    }
+    return paths;
+  }
+
+  List<PlaylistTrack> _buildPlaylist(
+    dynamic rawItems,
+    Map<String, String> signedUrls,
+  ) {
+    if (rawItems is! List) return const [];
+
+    final tracks = <PlaylistTrack>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      final rawPath = raw['path'];
+      if (rawPath is! String) continue;
+      final path = rawPath.trim();
+      final audioUrl = _isSafeSongPath(path) ? signedUrls[path] : null;
+      if (audioUrl == null) continue;
+
+      final rawTitle = raw['title'];
+      final title = rawTitle is String && rawTitle.trim().isNotEmpty
+          ? rawTitle.trim()
+          : path.split('/').last;
+      final rawArtist = raw['artist'];
+      final artist = rawArtist is String && rawArtist.trim().isNotEmpty
+          ? rawArtist.trim()
+          : 'unknown';
+
+      String? coverUrl;
+      final rawCover = raw['cover'];
+      if (rawCover is String) {
+        final cover = rawCover.trim();
+        if (cover.isNotEmpty && _isSafeCoverPath(cover)) {
+          coverUrl = signedUrls[cover];
+        }
+      }
+
+      Duration? duration;
+      final rawDuration = raw['duration'];
+      if (rawDuration is num && rawDuration > 0) {
+        duration = Duration(seconds: rawDuration.round());
+      }
+
+      tracks.add(PlaylistTrack(
+        title: title,
+        artist: artist,
+        audioUrl: audioUrl,
+        coverUrl: coverUrl,
+        duration: duration,
+      ));
+    }
+    return tracks;
+  }
+
   String _friendlyError(Object error) {
     if (error is AuthException) return error.message;
     if (error is StorageException) return error.message;
@@ -273,6 +375,7 @@ class MediaCatalog extends ChangeNotifier {
     bypassed = true;
     gardenMemories = AppContent.gardenMemories;
     treehouseMemories = AppContent.treehouseMemories;
+    playlist = AppContent.finalePlaylist;
     notifyListeners();
   }
 

@@ -14,5 +14,19 @@
     { "message": "", "path": "photos/treehouse/treehouse_03.jpg" },
     { "message": "", "path": "photos/treehouse/treehouse_04.jpg" },
     { "message": "", "path": "photos/treehouse/treehouse_05.jpg" }
+  ],
+  "playlist": [
+    {
+      "title": "Your Song",
+      "artist": "Artist Name",
+      "path": "songs/your_song.mp3",
+      "cover": "songs/your_song.jpg",
+      "duration": 225
+    },
+    {
+      "title": "Another Song",
+      "artist": "Artist Name",
+      "path": "songs/another_song.mp3"
+    }
   ]
 }

@@ -14,26 +14,19 @@ class MemoryItem {
   });
 }
 
-/// One song in the in-app playlist. A track can be bundled or streamed.
+/// One song in the in-app playlist. Songs stream from the web
+/// (Supabase Storage). No audio files are bundled in the app.
 class PlaylistTrack {
   final String title;
   final String artist;
-  final String? audioAsset;
-  final String? audioUrl;
-  final Map<String, String> audioHeaders;
-  final String? coverAsset;
+  final String audioUrl;
   final String? coverUrl;
-  final Map<String, String> coverHeaders;
   final Duration? duration;
   const PlaylistTrack({
     required this.title,
     required this.artist,
-    this.audioAsset,
-    this.audioUrl,
-    this.audioHeaders = const {},
-    this.coverAsset,
+    required this.audioUrl,
     this.coverUrl,
-    this.coverHeaders = const {},
     this.duration,
   });
 }
@@ -117,29 +110,11 @@ class AppContent {
 
   // ---------------- THE PLAYLIST ----------------
   // Songs for the Spotify-style player on the finale screen.
-  // Drop your MP3/WAV files into assets/music/, then list them here.
-  // Asset paths are relative to the assets/ folder, so a file at
-  // assets/music/track.mp3 is referenced as 'music/track.mp3'.
-  //
-  //  PlaylistTrack(
-  //    title: 'Your Song',
-  //    artist: 'Imagine A Name',
-  //    audioAsset: 'music/your_song.mp3',
-  //    coverAsset: 'music/cover.jpg',        // optional artwork
-  //    duration: Duration(minutes: 3, seconds: 45), // optional
-  //  ),
-  //
-  // 'demo_melody.wav' is a placeholder I generate for you so the
-  // screen is testable — delete that track (and file) once your real
-  // songs are in.
-  static const List<PlaylistTrack> finalePlaylist = [
-    PlaylistTrack(
-      title: 'demo melody',
-      artist: 'made just for you',
-      audioAsset: 'music/demo_melody.wav',
-      duration: Duration(seconds: 20),
-    ),
-  ];
+  // Songs are not bundled in the app. Upload your MP3/WAV files to
+  // the `songs/` folder of the `gggg` bucket in Supabase Storage and
+  // list them in `manifest.json` (see supabase/README.md).
+  // This list is only a fallback used when the cloud list is empty.
+  static const List<PlaylistTrack> finalePlaylist = [];
 
   // ---------------- THE FINALE ----------------
   static const String finaleTitle = 'Happy Birthday';

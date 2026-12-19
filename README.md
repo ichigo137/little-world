@@ -107,14 +107,14 @@ Happy birthday to her. Good luck. 🎂
 
 ---
 
-## 5. Supabase photo storage
+## 5. Supabase storage
 
-The app loads the Garden and Treehouse photos from the `gggg` bucket in the Supabase project `jpcwodibcjjfdfaqfrbo`. No photos are bundled in the APK. Music remains bundled locally.
+The app loads the Garden and Treehouse photos and the song playlist from the `gggg` bucket in the Supabase project `jpcwodibcjjfdfaqfrbo`. No photos or songs are bundled in the APK, so the app stays small.
 
 - `supabase/README.md` — bucket layout, manifest format, access policy and setup.
 - `supabase/manifest.example.json` — starter manifest for the 6 Garden and 5 Treehouse photos.
 - `supabase/local.config.example.json` — local-only project URL and publishable-key template.
-- `lib/services/media_catalog.dart` — sign-in, manifest loading and short-lived signed photo URLs.
+- `lib/services/media_catalog.dart` — sign-in, manifest loading and short-lived signed URLs for photos and songs.
 
 Follow `supabase/README.md` and upload the photos and `manifest.json` to the `gggg` bucket.
 

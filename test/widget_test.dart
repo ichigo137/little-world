@@ -116,7 +116,7 @@ void main() {
   });
 
   group('Playlist', () {
-    testWidgets('renders the in-app player with the bundled tracks',
+    testWidgets('shows the empty note when the cloud list is empty',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         ChangeNotifierProvider(
@@ -127,8 +127,33 @@ void main() {
       await tester.pump();
 
       expect(find.text('the soundtrack of us'), findsOneWidget);
-      expect(find.text('demo melody'), findsWidgets);
-      expect(find.text('made just for you'), findsWidgets);
+      expect(
+        find.text('the playlist hasn\u2019t been filled yet'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('renders a track from the cloud playlist',
+        (WidgetTester tester) async {
+      final catalog = MediaCatalog();
+      catalog.playlist = const [
+        PlaylistTrack(
+          title: 'our song',
+          artist: 'for you',
+          audioUrl: 'https://example.com/songs/our_song.mp3',
+          duration: Duration(minutes: 3),
+        ),
+      ];
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: catalog,
+          child: const MaterialApp(home: PlaylistScreen()),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('our song'), findsWidgets);
+      expect(find.text('for you'), findsWidgets);
       // Player controls should be present.
       expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);

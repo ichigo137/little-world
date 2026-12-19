@@ -3,16 +3,18 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import '../content.dart';
 import '../services/audio_manager.dart';
+import '../services/media_catalog.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/section_header.dart';
 
 /// A small Spotify-flavoured player for the finale: cover art header,
 /// a numbered track list, and a bottom bar with seek, play/pause,
-/// previous/next, shuffle and repeat. Plays the songs bundled in
-/// AppContent.finalePlaylist straight inside the app.
+/// previous/next, shuffle and repeat. Streams the songs listed in
+/// the Supabase manifest; no songs are bundled in the app.
 class PlaylistScreen extends StatefulWidget {
   const PlaylistScreen({super.key});
 
@@ -33,7 +35,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   bool _repeat = true;
   int _loadToken = 0;
 
-  List<PlaylistTrack> get _tracks => AppContent.finalePlaylist;
+  List<PlaylistTrack> get _tracks => context.read<MediaCatalog>().playlist;
 
   @override
   void initState() {
@@ -85,13 +87,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       if (token != _loadToken || !mounted) return;
       await _player.setReleaseMode(ReleaseMode.stop);
       if (token != _loadToken || !mounted) return;
-      if (track.audioUrl != null) {
-        await _player.play(UrlSource(track.audioUrl!));
-      } else if (track.audioAsset != null) {
-        await _player.play(AssetSource(track.audioAsset!));
-      } else {
-        throw StateError('This track has no playable media source.');
-      }
+      await _player.play(UrlSource(track.audioUrl));
       if (token != _loadToken || !mounted) return;
     } catch (_) {
       if (token != _loadToken || !mounted) return;
@@ -156,6 +152,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tracks = context.watch<MediaCatalog>().playlist;
+    final index = tracks.isEmpty ? 0 : _index.clamp(0, tracks.length - 1);
     return Scaffold(
       body: AnimatedSkyBackground(
         gradientColors: AppTheme.nightRose,
@@ -167,20 +165,20 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 title: 'the soundtrack of us',
                 subtitle: 'a little playlist, just for you',
               ),
-              if (_tracks.isEmpty)
+              if (tracks.isEmpty)
                 const Expanded(child: _EmptyPlaylist())
               else ...[
                 _NowPlayingHeader(
-                  track: _tracks[_index],
+                  track: tracks[index],
                   playing: _playing,
                 ),
                 Expanded(
                   child: ListView.builder(
                     padding: const EdgeInsets.only(bottom: 16),
-                    itemCount: _tracks.length,
+                    itemCount: tracks.length,
                     itemBuilder: (context, i) {
                       return _TrackTile(
-                        track: _tracks[i],
+                        track: tracks[i],
                         index: i,
                         active: i == _index,
                         playing: i == _index && _playing,
@@ -587,25 +585,17 @@ class _ArtworkState extends State<_Artwork>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.track.coverUrl != null || widget.track.coverAsset != null) {
+    final coverUrl = widget.track.coverUrl;
+    if (coverUrl != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(14),
-        child: widget.track.coverUrl != null
-            ? Image.network(
-                widget.track.coverUrl!,
-                headers: widget.track.coverHeaders,
-                width: widget.size,
-                height: widget.size,
-                fit: BoxFit.cover,
-                errorBuilder: (c, e, s) => _vinyl(context),
-              )
-            : Image.asset(
-                widget.track.coverAsset!,
-                width: widget.size,
-                height: widget.size,
-                fit: BoxFit.cover,
-                errorBuilder: (c, e, s) => _vinyl(context),
-              ),
+        child: Image.network(
+          coverUrl,
+          width: widget.size,
+          height: widget.size,
+          fit: BoxFit.cover,
+          errorBuilder: (c, e, s) => _vinyl(context),
+        ),
       );
     }
     return _vinyl(context);
