@@ -118,9 +118,10 @@ void main() {
   group('Playlist', () {
     testWidgets('shows the empty note when the cloud list is empty',
         (WidgetTester tester) async {
+      final catalog = MediaCatalog()..playlist = const [];
       await tester.pumpWidget(
-        ChangeNotifierProvider(
-          create: (_) => MediaCatalog(),
+        ChangeNotifierProvider.value(
+          value: catalog,
           child: const MaterialApp(home: PlaylistScreen()),
         ),
       );
@@ -284,8 +285,16 @@ void main() {
       await gesture.up();
       await tester.pump();
 
-      // Allow the 1200ms delay to finish and trigger _showFinale = true
+      // Allow the 1200ms delay to finish and show the message screen.
       for (int i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text(AppContent.surpriseMessage), findsOneWidget);
+
+      // After the message screen, the video stage starts. In tests the
+      // video plugin is missing, so it finishes at once and opens the finale.
+      for (int i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
 

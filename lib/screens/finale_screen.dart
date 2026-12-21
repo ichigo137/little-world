@@ -15,6 +15,7 @@ import '../services/audio_manager.dart';
 import 'gift_screen.dart';
 import 'playlist_screen.dart';
 import 'qr_screen.dart';
+import 'surprise_video_screen.dart';
 
 class FinaleScreen extends StatefulWidget {
   const FinaleScreen({super.key});
@@ -31,7 +32,8 @@ class _FinaleScreenState extends State<FinaleScreen>
   late final AnimationController _shimmer; // title shimmer sweep
   late final ConfettiController _confetti;
   bool _blownOut = false;
-  bool _showFinale = false;
+  // 0 = candle, 1 = message screen, 2 = surprise video, 3 = finale.
+  int _stage = 0;
 
   StreamSubscription<NoiseReading>? _noiseSub;
   bool _micOn = false;
@@ -96,12 +98,23 @@ class _FinaleScreenState extends State<FinaleScreen>
       _confetti.play();
       _smoke.repeat();
       Future.delayed(const Duration(milliseconds: 1200), () {
-        if (mounted) {
-          setState(() => _showFinale = true);
-          _shimmer.repeat();
-        }
+        if (!mounted || _stage != 0) return;
+        setState(() => _stage = 1);
+      });
+      // The message screen shows for a moment, then the video plays.
+      Future.delayed(const Duration(milliseconds: 4400), () {
+        if (!mounted || _stage != 1) return;
+        AudioManager.instance.pauseAmbient();
+        setState(() => _stage = 2);
       });
     }
+  }
+
+  void _finishSurpriseVideo() {
+    if (!mounted || _stage != 2) return;
+    AudioManager.instance.resumeAmbient();
+    setState(() => _stage = 3);
+    _shimmer.repeat();
   }
 
   Future<void> _toggleMic() async {
@@ -208,9 +221,15 @@ class _FinaleScreenState extends State<FinaleScreen>
           children: [
             SafeArea(
               child: Center(
-                child: _showFinale
-                    ? _buildFinaleContent(context)
-                    : _buildCandleContent(),
+                child: switch (_stage) {
+                  0 => _buildCandleContent(),
+                  1 => _buildMessageContent(),
+                  2 => SurpriseVideo(
+                      assetPath: AppContent.surpriseVideoAsset,
+                      onFinished: _finishSurpriseVideo,
+                    ),
+                  _ => _buildFinaleContent(context),
+                },
               ),
             ),
             if (_blownOut) ..._buildBalloons(context),
@@ -376,6 +395,43 @@ class _FinaleScreenState extends State<FinaleScreen>
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildMessageContent() {
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: TweenAnimationBuilder<double>(
+        key: const Key('surprise_message'),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, child) {
+          return Opacity(
+            opacity: value.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, 16 * (1 - value)),
+              child: child,
+            ),
+          );
+        },
+        child: Text(
+          AppContent.surpriseMessage,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.caveat(
+            fontSize: 38,
+            fontWeight: FontWeight.bold,
+            height: 1.25,
+            color: AppTheme.textLight,
+            shadows: [
+              Shadow(
+                color: AppTheme.gold.withValues(alpha: 0.6),
+                blurRadius: 18,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

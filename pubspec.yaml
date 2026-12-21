@@ -21,6 +21,7 @@ dependencies:
   noise_meter: ^6.0.0
   permission_handler: ^13.0.2
   supabase_flutter: ^2.18.3
+  video_player: ^2.10.0
 
 dev_dependencies:
   flutter_test:
@@ -32,3 +33,4 @@ flutter:
   assets:
     - assets/photos/
     - assets/audio/
+    - assets/video/

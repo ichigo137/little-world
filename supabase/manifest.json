@@ -15,5 +15,11 @@
     { "message": "", "path": "photos/treehouse/treehouse_04.jpg" },
     { "message": "", "path": "photos/treehouse/treehouse_05.jpg" }
   ],
-  "playlist": []
+  "playlist": [
+    {
+      "title": "Can't Help Falling in Love",
+      "artist": "Elvis Presley",
+      "path": "songs/CAN'T HELP FALLING IN LOVE.mp3"
+    }
+  ]
 }

@@ -114,7 +114,18 @@ class AppContent {
   // the `songs/` folder of the `gggg` bucket in Supabase Storage and
   // list them in `manifest.json` (see supabase/README.md).
   // This list is only a fallback used when the cloud list is empty.
-  static const List<PlaylistTrack> finalePlaylist = [];
+  static const List<PlaylistTrack> finalePlaylist = [
+    PlaylistTrack(title: 'FALLING IN LOVE', artist: 'ELVIS PRISLEY', audioUrl: 'https://jpcwodibcjjfdfaqfrbo.supabase.co/storage/v1/object/sign/gggg/songs/CAN' 'T%20HELP%20FALLING%20IN%20LOVE.mp3?token=eyJraWQiOiI2ZDBlMzk5NC0xNzVjLTQzNDUtYmJhNy0wOGI4MjMxYWY2ZTAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJnZ2dnL3NvbmdzL0NBTidUIEhFTFAgRkFMTElORyBJTiBMT1ZFLm1wMyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTc2NjA4MTEsImV4cCI6MzM3NDQ2MDgxMX0.GJnBfJRghE0KgmXLVGDugvNjGVK2WaAFoh659WJf8HhcEzaUjk8cbGPcfCuv64lK8_VmZLHUJWtZ5NWgesZlvA')
+  ];
+
+  // ---------------- THE SURPRISE VIDEO ----------------
+  // After she blows out the candle, a message screen shows, then this
+  // video plays, then the finale (QR code, playlist, replay) opens.
+  static const String surpriseMessage =
+      'someone special has come to say happy birthday to you';
+
+  static const String surpriseVideoAsset =
+      'assets/video/birthday_surprise.mp4';
 
   // ---------------- THE FINALE ----------------
   static const String finaleTitle = 'Happy Birthday';
